@@ -573,7 +573,7 @@ export default function HomePage() {
                 Tryout CAT CPNS 2026
               </h1>
               <p className="text-xs text-slate-500">
-                Simulasi SKD & SKB Berbasis Gemini 2.5 Flash + Supabase
+                Simulasi SKD & SKB Berbasis Gemini AI Supabase By Teguh Kurniawan
               </p>
             </div>
           </div>
@@ -665,11 +665,10 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setMode("full")}
-                    className={`flex flex-col items-start rounded-xl border p-3 text-left transition ${
-                      mode === "full"
+                    className={`flex flex-col items-start rounded-xl border p-3 text-left transition ${mode === "full"
                         ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20"
                         : "border-slate-200 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <span className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                       <Gauge className="h-3.5 w-3.5 text-blue-600" />
@@ -683,11 +682,10 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setMode("quick")}
-                    className={`flex flex-col items-start rounded-xl border p-3 text-left transition ${
-                      mode === "quick"
+                    className={`flex flex-col items-start rounded-xl border p-3 text-left transition ${mode === "quick"
                         ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20"
                         : "border-slate-200 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <span className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                       <Zap className="h-3.5 w-3.5 text-amber-500" />

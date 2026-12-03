@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tryout CAT CPNS 2026 (SKD & SKB)
 
-## Getting Started
+Aplikasi web simulasi ujian **CAT BKN CPNS 2026** berbasis **Next.js (App Router)**, **Google Gemini AI**, dan **Supabase**, disesuaikan dengan kisi-kisi **KepmenPANRB Nomor 674 Tahun 2026**.
 
-First, run the development server:
+## Fitur Utama
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Mode Full CAT & Quick Test**
+  - **Full CAT**: 110 soal SKD (100 menit) & 100 soal SKB (90 menit).
+  - **Quick Test**: 11 soal SKD (10 menit) & 10 soal SKB (9 menit) untuk pengujian cepat di localhost.
+- **Kisi-Kisi CPNS 2026 (KepmenPANRB No. 674/2026)**
+  - **TWK**: Soal penalaran HOTS (Nasionalisme, Integritas, Bela Negara, Pilar Negara).
+  - **TIU**: Penalaran Induktif (menggantikan Analogi), Silogisme & Analitis kompleks, Numerik, serta **Matriks Figural $3 \times 3$ SVG** deterministik tanpa bocoran pola.
+  - **TKP**: Skenario dilematis ASN BerAKHLAK dengan bobot skor 1–5.
+  - **SKB**: Disesuaikan otomatis dengan Instansi & Jabatan (termasuk fokus teknis *Pranata Komputer Ahli Pertama*).
+- **Evaluasi & Prediksi Kelolosan**
+  - Cek *Passing Grade* per formasi (*Umum*, *Cumlaude*, *Putra/Putri Papua*, *Penyandang Disabilitas*).
+  - Pembobotan Nilai Akhir: `(SKD / 550 × 40) + (SKB / 500 × 60)`.
+  - Pembahasan soal SKD & SKB, **Trik Cepat**, dan **Rekomendasi Materi Belajar (Analisis Gemini AI)** untuk kedua tahap ujian.
+- **Grafik Tren Nilai & Riwayat Sesi**
+  - Seluruh hasil tersimpan di Supabase (`tryout_sessions`) dan ditampilkan dalam grafik tren interaktif (Recharts) per email peserta, lengkap dengan fitur buka ulang pembahasan.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tangkapan Layar
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Beranda (Konfigurasi Peserta) | Beranda (Grafik Tren & Riwayat Sesi) |
+| --- | --- |
+| ![Beranda Konfigurasi](./docs/screenshots/Beranda-1.png) | ![Beranda Grafik Tren](./docs/screenshots/Beranda-2.png) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Simulasi Ujian CAT BKN | Evaluasi SKD & Pembahasan |
+| --- | --- |
+| ![Simulasi CAT](./docs/screenshots/tryout-session.png) | ![Evaluasi SKD](./docs/screenshots/Review.png) |
 
-## Learn More
+### Evaluasi Akhir (SKD + SKB) & Rekomendasi Belajar AI
 
-To learn more about Next.js, take a look at the following resources:
+![Evaluasi Akhir Lengkap](./docs/screenshots/full-review.png)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tech Stack
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Framework**: Next.js 16 (App Router) + TypeScript + Tailwind CSS
+- **AI Generator**: Google GenAI SDK (`@google/genai`, default `gemini-3.5-flash-lite`)
+- **Database**: Supabase (`@supabase/ssr`, `@supabase/supabase-js`)
+- **Visualisasi & Ikon**: Recharts, Lucide React
 
-## Deploy on Vercel
+## Menjalankan di Localhost
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Buat file `.env.local` di root project:
+   ```env
+   GEMINI_API_KEY=your_gemini_api_key
+   GEMINI_MODEL=gemini-3.5-flash-lite
+   NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+   ```
+2. Jalankan migrasi SQL di `supabase/migrations/001_tryout_sessions.sql` pada proyek Supabase Anda.
+3. Install dependency dan jalankan development server:
+   ```bash
+   npm install
+   npm run dev
+   ```
+4. Buka `http://localhost:3000` di browser.
