@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateQuestionBatch } from "@/lib/gemini";
 import { FULL_SKB_COUNT, QUICK_SKB_COUNT } from "@/lib/scoring";
+import { getSkbKisiForJabatan } from "@/lib/sscasn-catalog";
 import type { FormasiType, TestMode } from "@/lib/types";
 
 export const maxDuration = 120;
@@ -23,15 +24,7 @@ export async function POST(request: Request) {
     const totalCount = mode === "quick" ? QUICK_SKB_COUNT : FULL_SKB_COUNT;
     const batchSize = totalCount / 2;
 
-    const isPrakom = jabatan.toLowerCase().includes("pranata komputer");
-
-    const kisiBatch1 = isPrakom
-      ? "Tata Kelola TI & SPBE (Perpres 95/2018), Infrastruktur Jaringan Komputer (TCP/IP, Routing, Switching, Keamanan Jaringan/Firewall), Sistem Operasi, Basis Data Relasional (SQL, Normalisasi, Indexing, ACID), dan Manajemen Layanan TI (ITIL)"
-      : `Kompetensi teknis dasar & regulasi terbaru jabatan ${jabatan} di lingkungan ${instansi}, kebijakan ASN/UU ASN 20/2023, serta tata kelola pemerintahan`;
-
-    const kisiBatch2 = isPrakom
-      ? "Rekayasa Perangkat Lunak (SDLC, Agile/Scrum, Design Patterns, Testing), Pemrograman Web & API (REST, HTTP, JSON, Auth), Keamanan Informasi & Kriptografi (OWASP Top 10, Enkripsi, ISO 27001), Data Analytics/Big Data, dan Cloud Computing"
-      : `Studi kasus teknis mendalam, analisis masalah, standar operasional prosedur (SOP), dan implementasi layanan jabatan ${jabatan} pada ${instansi}`;
+    const { kisiBatch1, kisiBatch2 } = getSkbKisiForJabatan(jabatan, instansi);
 
     const buildPrompt = (count: number, focus: string) =>
       `Anda adalah penyusun soal CAT SKB CPNS 2026 standar KemenPAN-RB/BKN.

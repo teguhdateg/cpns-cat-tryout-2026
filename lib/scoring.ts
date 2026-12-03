@@ -39,6 +39,7 @@ export interface SkdEvaluationResult {
   total: number;
   passedPg: boolean;
   passProbability: number;
+  biasPct: number;
   passingGrade: PassingGradeRule;
 }
 
@@ -46,6 +47,7 @@ export interface SkbEvaluationResult {
   skbScore: number;
   finalWeightedScore: number;
   finalPassProbability: number;
+  biasPct: number;
   weakSubtopics: SubtopicStat[];
 }
 
@@ -139,6 +141,9 @@ export function evaluateSKD(
     passProbability = Number(clamp(baseProb + offset, 52, 97).toFixed(1));
   }
 
+  // Bias / margin of error higher in Quick Test (smaller sample) & SKD-only (no SKB/quota data yet)
+  const biasPct = mode === "quick" ? 14.5 : 8.5;
+
   return {
     twk,
     tiu,
@@ -146,6 +151,7 @@ export function evaluateSKD(
     total,
     passedPg,
     passProbability,
+    biasPct,
     passingGrade: pg,
   };
 }
@@ -227,11 +233,13 @@ export function evaluateSKB(
   const finalPassProbability = Number(clamp(rawProb, 5, 98).toFixed(1));
 
   const weakSubtopics = getSubtopicStats(questions, answers).slice(0, 6);
+  const biasPct = mode === "quick" ? 11.5 : 6.5;
 
   return {
     skbScore,
     finalWeightedScore,
     finalPassProbability,
+    biasPct,
     weakSubtopics,
   };
 }

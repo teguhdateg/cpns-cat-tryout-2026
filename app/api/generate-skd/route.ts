@@ -27,7 +27,11 @@ export async function POST(request: Request) {
 
     const buildTwkPrompt = (count: number, focus: string) =>
       `${contextHeader}
-Buat tepat ${count} soal SKD kategori TWK (Tes Wawasan Kebangsaan) bertipe penalaran/studi kasus (HOTS) dengan subtopik ${focus}.
+Buat tepat ${count} soal SKD kategori TWK (Tes Wawasan Kebangsaan) berstandar HOTS KepmenPANRB Nomor 674 Tahun 2026 dengan subtopik ${focus}.
+ATURAN KUALITAS SOAL TWK 2026:
+- DILARANG membuat soal hafalan dangkal (misalnya sekadar menanyakan tanggal lahir tokoh atau nomor pasal tanpa konteks kasus).
+- Wajib berbentuk studi kasus/implementasi nilai (Nasionalisme, Integritas, Bela Negara, Pilar Negara, serta Bahasa Indonesia efektif/kalimat baku sesuai konteks kedinasan).
+- Opsi pengecoh harus logis dan relevan dengan kasus.
 Aturan skor: jawaban paling tepat diberi score = 5, 4 opsi lainnya diberi score = 0.
 Isi field category = "TWK", svg_diagram = null pada soal dan opsi.`;
 

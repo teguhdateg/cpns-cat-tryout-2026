@@ -34,9 +34,11 @@ interface ReviewPanelProps {
   skdTotal: number;
   skdPassedPg: boolean;
   skdPassProbability: number;
+  skdBiasPct?: number;
   skbScore?: number | null;
   finalWeightedScore?: number | null;
   finalPassProbability?: number | null;
+  finalBiasPct?: number;
   studyRecommendations?: StudyRecommendation[] | null;
   refreshingRecommendations?: boolean;
   skdQuestions?: Question[];
@@ -59,9 +61,11 @@ export function ReviewPanel({
   skdTotal,
   skdPassedPg,
   skdPassProbability,
+  skdBiasPct = 8.5,
   skbScore,
   finalWeightedScore,
   finalPassProbability,
+  finalBiasPct = 6.5,
   studyRecommendations,
   refreshingRecommendations,
   skdQuestions,
@@ -202,10 +206,17 @@ export function ReviewPanel({
                 Prediksi Peluang Lolos SKD
               </p>
               <p className="mt-1 text-2xl font-bold text-emerald-400">
-                {skdPassProbability}%
+                {skdPassProbability}%{" "}
+                <span className="text-xs font-semibold text-amber-300">
+                  (±{skdBiasPct}%)
+                </span>
               </p>
               <p className="mt-1 text-[11px] text-slate-400">
-                Estimasi untuk {instansi}
+                Rentang:{" "}
+                {Math.max(1, Number((skdPassProbability - skdBiasPct).toFixed(1)))}%
+                –
+                {Math.min(99, Number((skdPassProbability + skdBiasPct).toFixed(1)))}%
+                • {instansi}
               </p>
             </div>
           </div>
@@ -240,10 +251,23 @@ export function ReviewPanel({
                 Prediksi Peluang Lolos Akhir
               </p>
               <p className="mt-1 text-2xl font-bold text-emerald-400">
-                {finalPassProbability ?? 0}%
+                {finalPassProbability ?? 0}%{" "}
+                <span className="text-xs font-semibold text-amber-300">
+                  (±{finalBiasPct}%)
+                </span>
               </p>
               <p className="mt-1 text-[11px] text-slate-400">
-                {jabatan} ({formasi})
+                Rentang:{" "}
+                {Math.max(
+                  1,
+                  Number(((finalPassProbability ?? 0) - finalBiasPct).toFixed(1))
+                )}
+                %–
+                {Math.min(
+                  99,
+                  Number(((finalPassProbability ?? 0) + finalBiasPct).toFixed(1))
+                )}
+                % • {jabatan}
               </p>
             </div>
           </div>

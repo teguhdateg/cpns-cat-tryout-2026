@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Cpu,
+  ExternalLink,
   Gauge,
   Loader2,
   Play,
@@ -13,6 +14,12 @@ import {
 import { CatExamRunner } from "@/components/CatExamRunner";
 import { ReviewPanel } from "@/components/ReviewPanel";
 import { ScoreTrendChart } from "@/components/ScoreTrendChart";
+import { SearchableSelect } from "@/components/SearchableSelect";
+import {
+  getSkbKisiForJabatan,
+  SSCASN_INSTANSI_LIST,
+  SSCASN_JABATAN_LIST,
+} from "@/lib/sscasn-catalog";
 import {
   evaluateSKB,
   evaluateSKD,
@@ -73,6 +80,7 @@ export default function HomePage() {
     total: number;
     passedPg: boolean;
     passProbability: number;
+    biasPct: number;
   } | null>(null);
 
   const [skbQuestions, setSkbQuestions] = useState<Question[]>([]);
@@ -81,6 +89,7 @@ export default function HomePage() {
     skbScore: number;
     finalWeightedScore: number;
     finalPassProbability: number;
+    biasPct: number;
     recommendations: StudyRecommendation[];
   } | null>(null);
   const [refreshingRecs, setRefreshingRecs] = useState(false);
@@ -217,6 +226,7 @@ export default function HomePage() {
       total: evalRes.total,
       passedPg: evalRes.passedPg,
       passProbability: evalRes.passProbability,
+      biasPct: evalRes.biasPct,
     });
     setPhase("review-skd");
 
@@ -316,6 +326,7 @@ export default function HomePage() {
       skbScore: evalSkb.skbScore,
       finalWeightedScore: evalSkb.finalWeightedScore,
       finalPassProbability: evalSkb.finalPassProbability,
+      biasPct: evalSkb.biasPct,
       recommendations,
     });
     setPhase("review-final");
@@ -370,6 +381,7 @@ export default function HomePage() {
         total: s.skd_total ?? 0,
         passedPg: Boolean(s.skd_passed_pg),
         passProbability: Number(s.skd_pass_probability ?? 0),
+        biasPct: payload.mode === "quick" ? 14.5 : 8.5,
       });
 
       if (payload.skb_questions && payload.skb_questions.length > 0) {
@@ -385,6 +397,7 @@ export default function HomePage() {
           skbScore: s.skb_score ?? 0,
           finalWeightedScore: Number(s.final_weighted_score ?? 0),
           finalPassProbability: Number(s.final_pass_probability ?? 0),
+          biasPct: payload.mode === "quick" ? 11.5 : 6.5,
           recommendations: existingRecs,
         });
         setPhase("review-final");
@@ -504,6 +517,7 @@ export default function HomePage() {
         skdTotal={skdResult.total}
         skdPassedPg={skdResult.passedPg}
         skdPassProbability={skdResult.passProbability}
+        skdBiasPct={skdResult.biasPct}
         onStartSkb={handleStartSkb}
         onRetrySkd={handleStartSkd}
         onGoHome={() => {
@@ -546,6 +560,7 @@ export default function HomePage() {
         skbScore={skbResult.skbScore}
         finalWeightedScore={skbResult.finalWeightedScore}
         finalPassProbability={skbResult.finalPassProbability}
+        finalBiasPct={skbResult.biasPct}
         studyRecommendations={skbResult.recommendations}
         refreshingRecommendations={refreshingRecs}
         skdQuestions={skdQuestions}
@@ -616,28 +631,42 @@ export default function HomePage() {
                 />
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Instansi Tujuan
-                </label>
-                <input
-                  type="text"
-                  value={instansi}
-                  onChange={(e) => setInstansi(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
-                />
-              </div>
+              <SearchableSelect
+                label="Instansi Tujuan (Referensi SSCASN BKN)"
+                value={instansi}
+                onChange={setInstansi}
+                options={SSCASN_INSTANSI_LIST.map((name) => ({ value: name }))}
+                placeholder="Cari instansi (misal: Kementerian, Kejaksaan, Pemprov)..."
+              />
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Jabatan Dilamar
-                </label>
-                <input
-                  type="text"
+                <SearchableSelect
+                  label="Jabatan Dilamar (Menentukan Kisi-kisi SKB)"
                   value={jabatan}
-                  onChange={(e) => setJabatan(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
+                  onChange={setJabatan}
+                  options={SSCASN_JABATAN_LIST.map((j) => ({
+                    value: j.name,
+                    subtitle: j.group,
+                  }))}
+                  placeholder="Cari jabatan (misal: Pranata Komputer, Analis Hukum, Auditor)..."
                 />
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <span>
+                    Fokus SKB:{" "}
+                    <strong className="text-slate-700">
+                      {getSkbKisiForJabatan(jabatan, instansi).matchedGroup}
+                    </strong>
+                  </span>
+                  <a
+                    href="https://sscasn.bkn.go.id/daftar-formasi/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+                  >
+                    Cek Portal SSCASN
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
               </div>
 
               <div>
