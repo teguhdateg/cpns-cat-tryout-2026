@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { generateFiguralMatrixQuestions } from "@/lib/figural-generator";
 import { generateQuestionBatch } from "@/lib/gemini";
 import { FULL_SKD_COUNTS, QUICK_SKD_COUNTS } from "@/lib/scoring";
-import type { FormasiType, Question, TestMode } from "@/lib/types";
+import type { FormasiType, OptionKey, Question, TestMode } from "@/lib/types";
 
 export const maxDuration = 120;
 
@@ -13,9 +13,84 @@ interface GenerateSkdBody {
   mode?: TestMode;
 }
 
+const OPTION_KEYS: OptionKey[] = ["A", "B", "C", "D", "E"];
+
+const ALL_TKP_TOPICS =
+  "Pelayanan Publik, Jejaring Kerja, Sosial Budaya, Adaptasi terhadap Perkembangan TIK, Profesionalisme, Anti Radikalisme";
+
+function normalizeAndValidateQuestion(q: Question): Question | null {
+  if (
+    !q ||
+    typeof q.question_text !== "string" ||
+    !q.question_text.trim() ||
+    !Array.isArray(q.options) ||
+    q.options.length !== 5
+  ) {
+    return null;
+  }
+
+  const normalizedOptions = q.options.map((opt, idx) => ({
+    ...opt,
+    key: OPTION_KEYS[idx],
+    text:
+      typeof opt.text === "string" && opt.text.trim()
+        ? opt.text.trim()
+        : `Pilihan ${OPTION_KEYS[idx]}`,
+    score: Number.isFinite(Number(opt.score)) ? Number(opt.score) : 0,
+    svg_diagram: opt.svg_diagram ?? null,
+  }));
+
+  if (q.category === "TWK" || q.category === "TIU") {
+    const score5Count = normalizedOptions.filter((o) => o.score === 5).length;
+    const only0Or5 = normalizedOptions.every(
+      (o) => o.score === 5 || o.score === 0
+    );
+    if (score5Count !== 1 || !only0Or5) {
+      return null;
+    }
+  }
+
+  if (q.category === "TKP") {
+    const scores = normalizedOptions.map((o) => o.score);
+    const expectedSet = new Set([1, 2, 3, 4, 5]);
+    const validScores =
+      scores.length === 5 &&
+      new Set(scores).size === 5 &&
+      scores.every((s) => expectedSet.has(s));
+    if (!validScores) {
+      return null;
+    }
+  }
+
+  const explanation =
+    typeof q.explanation === "string" && q.explanation.trim()
+      ? q.explanation.trim()
+      : "Pembahasan belum tersedia.";
+
+  const fastTrick =
+    typeof q.fast_trick === "string" && q.fast_trick.trim()
+      ? q.fast_trick.trim()
+      : "Eliminasi opsi yang tidak sesuai dengan premis utama atau aturan SKD.";
+
+  return {
+    ...q,
+    question_text: q.question_text.trim(),
+    options: normalizedOptions,
+    explanation,
+    fast_trick: fastTrick,
+    svg_diagram: q.svg_diagram ?? null,
+  };
+}
+
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as GenerateSkdBody;
+    let body: GenerateSkdBody = {};
+    try {
+      body = (await request.json()) as GenerateSkdBody;
+    } catch {
+      body = {};
+    }
+
     const instansi = body.instansi?.trim() || "Kementerian Hukum";
     const jabatan = body.jabatan?.trim() || "Pranata Komputer Ahli Pertama";
     const formasi = body.formasi || "Umum";
@@ -23,45 +98,49 @@ export async function POST(request: Request) {
 
     const counts = mode === "quick" ? QUICK_SKD_COUNTS : FULL_SKD_COUNTS;
 
-    const contextHeader = `Konteks peserta: Instansi "${instansi}", Jabatan "${jabatan}", Formasi "${formasi}". Gunakan Bahasa Indonesia baku sesuai standar CAT BKN CPNS 2026 (KepmenPANRB Nomor 674 Tahun 2026). Setiap soal wajib memiliki tepat 5 opsi (A, B, C, D, E) dengan posisi kunci jawaban diacak, pembahasan jelas, dan fast_trick (<30 detik).`;
+    const contextHeader = `Konteks peserta: Instansi "${instansi}", Jabatan "${jabatan}", Formasi "${formasi}". Gunakan Bahasa Indonesia baku sesuai standar CAT BKN CPNS 2026 (KepmenPANRB Nomor 674 Tahun 2026). Setiap soal wajib memiliki tepat 5 opsi (A, B, C, D, E) dengan teks opsi jelas, posisi kunci jawaban diacak, pembahasan runtut, dan fast_trick (<30 detik).`;
 
     const buildTwkPrompt = (count: number, focus: string) =>
       `${contextHeader}
 Buat tepat ${count} soal SKD kategori TWK (Tes Wawasan Kebangsaan) berstandar HOTS KepmenPANRB Nomor 674 Tahun 2026 dengan subtopik ${focus}.
 ATURAN KUALITAS SOAL TWK 2026:
-- DILARANG membuat soal hafalan dangkal (misalnya sekadar menanyakan tanggal lahir tokoh atau nomor pasal tanpa konteks kasus).
-- Wajib berbentuk studi kasus/implementasi nilai (Nasionalisme, Integritas, Bela Negara, Pilar Negara, serta Bahasa Indonesia efektif/kalimat baku sesuai konteks kedinasan).
-- Opsi pengecoh harus logis dan relevan dengan kasus.
-Aturan skor: jawaban paling tepat diberi score = 5, 4 opsi lainnya diberi score = 0.
+- DILARANG membuat soal hafalan dangkal (seperti tanggal lahir tokoh atau nomor pasal tanpa konteks kasus).
+- Wajib berbentuk studi kasus/implementasi nilai: Nasionalisme, Integritas, Bela Negara, Empat Konsensus Kebangsaan (Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika), serta Bahasa Indonesia (penggunaan bahasa Indonesia yang baik dan benar untuk memahami, mengevaluasi, dan merefleksikan informasi).
+- Opsi pengecoh harus logis dan relevan dengan konteks kasus.
+Aturan skor: tepat 1 opsi paling tepat diberi score = 5, dan 4 opsi lainnya diberi score = 0.
 Isi field category = "TWK", svg_diagram = null pada soal dan opsi.`;
 
     const buildTiuVerbalPrompt = (count: number) =>
       `${contextHeader}
 Buat tepat ${count} soal SKD kategori TIU (Tes Intelegensia Umum) bagian VERBAL sesuai KepmenPANRB Nomor 674 Tahun 2026:
-1. Penalaran Induktif (DILARANG membuat soal Analogi Kata; wajib berupa penarikan kesimpulan umum/generalisasi/kausalitas dari beberapa premis/fakta khusus).
-2. Silogisme Kompleks (minimal 3 premis atau gabungan kuantor universal/partikular, implikasi majemuk, kontraposisi, atau ekuivalensi logika).
-3. Penalaran Analitis Kompleks (kasus urutan/penjadwalan/penempatan 5–6 entitas dengan 3–5 syarat bersyarat dan pengecualian).
-Aturan skor: jawaban benar diberi score = 5, 4 opsi lainnya score = 0.
+- Cakup submateri: Penalaran Induktif (WAJIB ada; DILARANG membuat soal Analogi Kata), Silogisme, dan Penalaran Analitis (urutan, penjadwalan, atau penempatan).
+ATURAN KETAT PENALARAN ANALITIS & VERIFIKASI LOGIKA (WAJIB DIPATUHI):
+1. Khusus soal Penalaran Analitis: tentukan dulu SATU urutan/penempatan final yang sah secara mutlak, lalu susun syarat sedemikian rupa sehingga HANYA ADA SATU susunan yang memenuhi seluruh syarat tanpa ambiguitas atau solusi ganda.
+2. Uji satu per satu seluruh syarat (syarat 1, 2, 3, dst.) pada opsi ber-score = 5 untuk memastikan 0 pelanggaran, dan pastikan tiap opsi pengecoh (score = 0) melanggar minimal satu syarat secara nyata.
+3. Pada awal field "explanation", tulis pembuktian/simulasi urutan atau aturan inferensi secara eksplisit langkah demi langkah sebelum menyebut huruf/teks opsi jawaban.
+4. DILARANG menulis kalimat ragu atau ralat bertele-tele.
+5. Beri score = 5 HANYA pada 1 opsi yang identik dengan hasil akhir pembuktian di "explanation", dan score = 0 pada 4 opsi lainnya.
 Isi field category = "TIU", svg_diagram = null pada soal dan opsi.`;
 
     const buildTiuNumerikPrompt = (count: number) =>
       `${contextHeader}
-Buat tepat ${count} soal SKD kategori TIU (Tes Intelegensia Umum) bagian NUMERIK:
-- Berhitung cepat aljabar/pecahan/persentase, Deret Angka bertingkat/campuran, Perbandingan Kuantitatif (hubungan P dan Q), serta Soal Cerita (kecepatan, perbandingan berbalik nilai, peluang/kombinasi sederhana).
+Buat tepat ${count} soal SKD kategori TIU (Tes Intelegensia Umum) bagian NUMERIK sesuai KepmenPANRB Nomor 674 Tahun 2026:
+- Cakup submateri: Berhitung (pecahan, desimal, persentase, aljabar/pangkat/akar), Deret Angka (pola larik/bertingkat/selang-seling/tabel), Perbandingan Kuantitatif (perbandingan dua atau tiga data kuantitatif), dan Soal Cerita (kecepatan, perbandingan berbalik nilai, proporsi, atau peluang/kombinasi).
 ATURAN KETAT HITUNGAN & TANDA NEGATIF (WAJIB DIPATUHI):
-1. Tulis perhitungan langkah demi langkah secara eksplisit di field "explanation" TERLEBIH DAHULU sebelum menyusun "options".
-2. Periksa ulang tanda negatif & kuadrat (contoh: (-2)^2 = +4, bukan -4; -3*(5)*(-2) = +30).
-3. Pastikan hasil akhir perhitungan pada "explanation" BENAR-BENAR SAMA PERSIS dengan teks pada satu opsi yang diberi score = 5, dan 4 opsi pengecoh memiliki nilai berbeda (score = 0).
+1. Selesaikan perhitungan langkah demi langkah secara eksplisit di awal "explanation" SEBELUM menyusun "options".
+2. Periksa ulang tanda negatif, perkalian dua bilangan negatif, dan perpangkatan (contoh: (-2)^2 = +4, -3 * 5 * (-2) = +30).
+3. Pastikan hasil akhir perhitungan pada "explanation" SAMA PERSIS dengan teks pada 1 opsi yang diberi score = 5, dan 4 opsi pengecoh memiliki nilai berbeda (score = 0).
 Isi field category = "TIU", svg_diagram = null pada soal dan opsi.`;
 
     const buildTkpPrompt = (count: number, focus: string) =>
       `${contextHeader}
-Buat tepat ${count} soal SKD kategori TKP (Tes Karakteristik Pribadi) tingkat SULIT / DILEMATIS dengan subtopik ${focus}.
+Buat tepat ${count} soal SKD kategori TKP (Tes Karakteristik Pribadi) tingkat SULIT / DILEMATIS sesuai KepmenPANRB Nomor 674 Tahun 2026 dengan subtopik ${focus}.
 ATURAN TINGKAT KESULITAN TKP:
-- Buat skenario dilema birokrasi/pelayanan publik yang realistis (konflik tenggat waktu, keterbatasan anggaran, rekan kerja senior, atau permintaan mendadak pimpinan/masyarakat).
-- SELURUH 5 opsi (skor 5, 4, 3, 2, 1) harus terdengar sopan, profesional, bertanggung jawab, dan masuk akal — JANGAN buat opsi yang jelas-jelas buruk, kasar, malas, atau menolak mentah-mentah agar peserta tidak mudah menebak.
-- Pembeda skor 5 vs 4 vs 3 harus halus: skor 5 menunjukkan inisiatif proaktif + solusi sistemik + kolaborasi + kepatuhan penuh nilai ASN BerAKHLAK; skor 4 baik namun cenderung reaktif/individual; skor 3 standar minimum SOP.
-- Acak posisi kunci skor 5 di antara A, B, C, D, E.
+- Buat skenario dilema kerja/pelayanan publik yang realistis (konflik tenggat waktu, keterbatasan sumber daya, koordinasi tim, atau situasi lintas budaya/digital).
+- SELURUH 5 opsi harus sopan, profesional, dan masuk akal — JANGAN buat opsi yang jelas-jelas kasar, malas, atau menolak mentah-mentah.
+- Tiap soal WAJIB memiliki skor berbeda di antara 5 opsi: tepat satu opsi bernilai 5, satu bernilai 4, satu bernilai 3, satu bernilai 2, dan satu bernilai 1.
+- Skor 5 mencerminkan sikap paling konstruktif, proaktif, kolaboratif, dan sesuai prinsip kerja ASN.
+- Acak posisi tiap skor di antara A, B, C, D, E.
 - Isi category = "TKP", svg_diagram = null pada soal dan opsi.`;
 
     let batches: Promise<Question[]>[];
@@ -70,25 +149,18 @@ ATURAN TINGKAT KESULITAN TKP:
     if (mode === "quick") {
       batches = [
         generateQuestionBatch(
-          buildTwkPrompt(counts.TWK, "Nasionalisme, Integritas, Pilar Negara, Bela Negara"),
+          buildTwkPrompt(
+            counts.TWK,
+            "Nasionalisme, Integritas, Bela Negara, Empat Konsensus Kebangsaan, dan Bahasa Indonesia"
+          ),
           "TWK",
           "twk",
           1
         ),
+        generateQuestionBatch(buildTiuVerbalPrompt(1), "TIU", "tiu", 1),
+        generateQuestionBatch(buildTiuNumerikPrompt(1), "TIU", "tiu", 2),
         generateQuestionBatch(
-          buildTiuVerbalPrompt(1),
-          "TIU",
-          "tiu",
-          1
-        ),
-        generateQuestionBatch(
-          buildTiuNumerikPrompt(1),
-          "TIU",
-          "tiu",
-          2
-        ),
-        generateQuestionBatch(
-          buildTkpPrompt(counts.TKP, "Pelayanan Publik, Jejaring Kerja, Profesionalisme, Anti Radikalisme"),
+          buildTkpPrompt(counts.TKP, ALL_TKP_TOPICS),
           "TKP",
           "tkp",
           1
@@ -104,23 +176,16 @@ ATURAN TINGKAT KESULITAN TKP:
           1
         ),
         generateQuestionBatch(
-          buildTwkPrompt(15, "Pilar Negara (Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika) dan Bahasa Indonesia"),
+          buildTwkPrompt(
+            15,
+            "Empat Konsensus Kebangsaan dan Bahasa Indonesia"
+          ),
           "TWK",
           "twk",
           16
         ),
-        generateQuestionBatch(
-          buildTiuVerbalPrompt(12),
-          "TIU",
-          "tiu",
-          1
-        ),
-        generateQuestionBatch(
-          buildTiuNumerikPrompt(14),
-          "TIU",
-          "tiu",
-          13
-        ),
+        generateQuestionBatch(buildTiuVerbalPrompt(12), "TIU", "tiu", 1),
+        generateQuestionBatch(buildTiuNumerikPrompt(14), "TIU", "tiu", 13),
         generateQuestionBatch(
           buildTkpPrompt(15, "Pelayanan Publik dan Jejaring Kerja"),
           "TKP",
@@ -128,7 +193,7 @@ ATURAN TINGKAT KESULITAN TKP:
           1
         ),
         generateQuestionBatch(
-          buildTkpPrompt(15, "Sosial Budaya dan Teknologi Informasi & Komunikasi (TIK)"),
+          buildTkpPrompt(15, "Sosial Budaya dan Adaptasi terhadap Perkembangan TIK"),
           "TKP",
           "tkp",
           16
@@ -144,13 +209,38 @@ ATURAN TINGKAT KESULITAN TKP:
     }
 
     const results = await Promise.all(batches);
-    const flatResults = results.flat();
-    const twkQuestions = flatResults.filter((q) => q.category === "TWK");
+    const validatedFlat = results
+      .flat()
+      .map(normalizeAndValidateQuestion)
+      .filter((q): q is Question => q !== null);
+
+    const validatedFigural = figuralQuestions
+      .map(normalizeAndValidateQuestion)
+      .filter((q): q is Question => q !== null);
+
+    const twkQuestions = validatedFlat.filter((q) => q.category === "TWK");
     const tiuQuestions = [
-      ...flatResults.filter((q) => q.category === "TIU"),
-      ...figuralQuestions,
+      ...validatedFlat.filter((q) => q.category === "TIU"),
+      ...validatedFigural,
     ];
-    const tkpQuestions = flatResults.filter((q) => q.category === "TKP");
+    const tkpQuestions = validatedFlat.filter((q) => q.category === "TKP");
+
+    if (
+      twkQuestions.length !== counts.TWK ||
+      tiuQuestions.length !== counts.TIU ||
+      tkpQuestions.length !== counts.TKP
+    ) {
+      console.warn("SKD count mismatch after validation:", {
+        mode,
+        expected: counts,
+        actual: {
+          TWK: twkQuestions.length,
+          TIU: tiuQuestions.length,
+          TKP: tkpQuestions.length,
+        },
+      });
+    }
+
     const questions = [...twkQuestions, ...tiuQuestions, ...tkpQuestions];
 
     return NextResponse.json({ questions, mode });
