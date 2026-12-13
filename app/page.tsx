@@ -59,8 +59,12 @@ export default function HomePage() {
 
   // Candidate Form State
   const [email, setEmail] = useState("");
-  const [instansi, setInstansi] = useState("Kementerian Hukum");
-  const [jabatan, setJabatan] = useState("Pranata Komputer Ahli Pertama");
+  const [instansi, setInstansi] = useState(
+    "Badan Pengawasan Keuangan dan Pembangunan (BPKP)"
+  );
+  const [jabatan, setJabatan] = useState(
+    "Auditor Ahli Pertama (Rumpun Teknologi Informasi)"
+  );
   const [formasi, setFormasi] = useState<FormasiType>("Umum");
   const [mode, setMode] = useState<TestMode>("full");
 

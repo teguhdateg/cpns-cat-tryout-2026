@@ -14,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { PASSING_GRADE_BY_FORMASI } from "@/lib/scoring";
+import { MarkdownText } from "@/components/MarkdownText";
 import type {
   FormasiType,
   OptionKey,
@@ -467,9 +468,10 @@ export function ReviewPanel({
                     </span>
                   </div>
 
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-800">
-                    {q.question_text}
-                  </p>
+                  <MarkdownText
+                    content={q.question_text}
+                    className="text-sm text-slate-800"
+                  />
 
                   {q.svg_diagram && (
                     <div
@@ -517,16 +519,16 @@ export function ReviewPanel({
 
                   <div className="mt-3 space-y-2 text-xs leading-relaxed">
                     <div className="rounded-lg bg-slate-50 p-3 text-slate-700">
-                      <span className="font-bold text-slate-900">
-                        Pembahasan:{" "}
+                      <span className="mb-1 block font-bold text-slate-900">
+                        Pembahasan:
                       </span>
-                      {q.explanation}
+                      <MarkdownText content={q.explanation} />
                     </div>
                     <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-950">
                       <Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                      <div>
-                        <span className="font-bold">Trik Cepat: </span>
-                        {q.fast_trick}
+                      <div className="min-w-0 flex-1">
+                        <span className="mb-1 block font-bold">Trik Cepat:</span>
+                        <MarkdownText content={q.fast_trick} />
                       </div>
                     </div>
                   </div>

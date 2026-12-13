@@ -17,10 +17,22 @@ export interface QuestionOption {
   score: number;
 }
 
+export type AbilityGroup = "VERBAL" | "NUMERIK" | "FIGURAL";
+
+export type QuestionFormat =
+  | "TEXT"
+  | "MARKDOWN_TABLE"
+  | "SVG_FIGURAL"
+  | "DATA_SUFFICIENCY"
+  | "EQUIVALENT_OPERATION";
+
 export interface Question {
   id: string;
   category: QuestionCategory;
   subtopic: string;
+  topic_tag?: string;
+  ability_group?: AbilityGroup;
+  question_format?: QuestionFormat;
   question_text: string;
   svg_diagram?: string | null;
   options: QuestionOption[];

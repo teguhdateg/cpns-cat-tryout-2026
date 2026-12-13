@@ -16,8 +16,12 @@ interface GenerateSkbBody {
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as GenerateSkbBody;
-    const instansi = body.instansi?.trim() || "Kementerian Hukum";
-    const jabatan = body.jabatan?.trim() || "Pranata Komputer Ahli Pertama";
+    const instansi =
+      body.instansi?.trim() ||
+      "Badan Pengawasan Keuangan dan Pembangunan (BPKP)";
+    const jabatan =
+      body.jabatan?.trim() ||
+      "Auditor Ahli Pertama (Rumpun Teknologi Informasi)";
     const formasi = body.formasi || "Umum";
     const mode: TestMode = body.mode === "quick" ? "quick" : "full";
 

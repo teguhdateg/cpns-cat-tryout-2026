@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock, CheckCircle2, SkipForward, Send } from "lucide-react";
+import { MarkdownText } from "@/components/MarkdownText";
 import type { OptionKey, Question } from "@/lib/types";
 
 interface CatExamRunnerProps {
@@ -183,9 +184,10 @@ export function CatExamRunner({
             </div>
 
             <div className="space-y-4">
-              <p className="whitespace-pre-line text-base leading-relaxed text-slate-800">
-                {currentQuestion.question_text}
-              </p>
+              <MarkdownText
+                content={currentQuestion.question_text}
+                className="text-base text-slate-800"
+              />
 
               {currentQuestion.svg_diagram && (
                 <div

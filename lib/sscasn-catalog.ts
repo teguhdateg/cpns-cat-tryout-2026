@@ -138,6 +138,38 @@ export const SSCASN_JABATAN_LIST: SscasnJabatanSpec[] = [
       "Audit Kinerja, Audit Kepatuhan, Audit Investigatif & Penghitungan Kerugian Keuangan Negara, Akuntansi Sektor Publik, serta Teknik Sampling & Kertas Kerja Audit",
   },
   {
+    name: "Auditor Ahli Pertama (Rumpun Akuntansi)",
+    group: "Pengawasan & Akuntansi (BPKP)",
+    kisiBatch1:
+      "Standar Audit Intern Pemerintah Indonesia (SAIPI), SPIP (PP 60/2008), Akuntansi Pemerintahan (SAP Akrual), Akuntansi Keuangan & Biaya, serta Pengelolaan Keuangan Negara",
+    kisiBatch2:
+      "Audit Keuangan, Audit Kepatuhan, Audit Investigatif & Penghitungan Kerugian Keuangan Negara, Analisis Laporan Keuangan Pemerintah, serta Teknik Sampling & Kertas Kerja Audit",
+  },
+  {
+    name: "Auditor Ahli Pertama (Rumpun Manajemen)",
+    group: "Pengawasan & Manajemen (BPKP)",
+    kisiBatch1:
+      "Standar Audit Intern Pemerintah Indonesia (SAIPI), SPIP (PP 60/2008), Manajemen Strategis & Organisasi Sektor Publik, Tata Kelola (GCG), serta Manajemen Risiko",
+    kisiBatch2:
+      "Audit Kinerja (3E: Ekonomis, Efisien, Efektif), Evaluasi Program & SAKIP, Manajemen Kinerja & SDM, Manajemen Operasional, serta Penyusunan Rekomendasi Audit",
+  },
+  {
+    name: "Auditor Ahli Pertama (Rumpun Teknologi Informasi)",
+    group: "Pengawasan & Audit TI (BPKP)",
+    kisiBatch1:
+      "Standar Audit Intern Pemerintah Indonesia (SAIPI), SPIP (PP 60/2008), Tata Kelola TI & SPBE (COBIT, ITIL, Perpres 95/2018), serta Keamanan Informasi (ISO 27001)",
+    kisiBatch2:
+      "Audit Sistem Informasi & Infrastruktur TI, Teknik Audit Berbantuan Komputer (TABK/CAATs), Analisis Data & Basis Data (SQL), Keamanan Siber, serta Risiko Proyek TI",
+  },
+  {
+    name: "Auditor Ahli Pertama (Rumpun Teknik Sipil)",
+    group: "Pengawasan & Konstruksi (BPKP)",
+    kisiBatch1:
+      "Standar Audit Intern Pemerintah Indonesia (SAIPI), SPIP (PP 60/2008), Manajemen Proyek Konstruksi, Pengadaan Barang/Jasa Konstruksi (Perpres 16/2018 jo. 12/2021), dan UU Jasa Konstruksi",
+    kisiBatch2:
+      "Audit Pekerjaan Konstruksi & Infrastruktur, Pemeriksaan Fisik & Volume Pekerjaan, Evaluasi RAB/HPS & Spesifikasi Teknis Sipil, serta Klaim & Denda Keterlambatan Kontrak",
+  },
+  {
     name: "Analis Keuangan Pusat dan Daerah Ahli Pertama",
     group: "Pengawasan & Keuangan",
     kisiBatch1:
